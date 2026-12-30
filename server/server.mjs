@@ -34,8 +34,10 @@ function limit(req) {
   hits.set(ip, h);
   if (++h.n > 60) fail(429, "Demasiadas peticiones; espera un minuto");
 }
-setInterval(() => { const now = Date.now(); for (const [m, until] of [[hits, v => v.until], [challenges, v => v], [sessions, v => v.until], [tries, v => v.until]]) for (const [k, v] of m) if (until(v) < now) m.delete(k); }, 6e4).unref();
-const tries = new Map(), challenges = new Map(), sessions = new Map();
+setInterval(() => { const now = Date.now(); for (const [m, until] of [[hits, v => v.until], [challenges, v => v], [sessions, v => v.until], [tries, v => v.until], [adminTries, v => v.until]]) for (const [k, v] of m) if (until(v) < now) m.delete(k); }, 6e4).unref();
+// Solo se guarda el hash SHA-256 del código de admin, nunca el código.
+const ADMIN_HASH = "d2d1f7b5f101d9ac301249f69e89f42f6730711e593ca26d94315448f0cbb24b";
+const tries = new Map(), adminTries = new Map(), challenges = new Map(), sessions = new Map();
 const rand = n => crypto.randomBytes(n).toString("hex");
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 async function body(req, max) {
@@ -102,6 +104,14 @@ async function route(req) {
     const i = db.find(x => x.code === String(code).trim().toUpperCase()) ?? fail(404, "Código no válido");
     if (!i.members.includes(s.uuid)) { i.members.push(s.uuid); save(); }
     return view(i, false);
+  }
+  if (m === "POST" && a === "admin-claim") {
+    const t = adminTries.get(s.uuid);
+    const fails = t?.until > Date.now() ? t : { n: 0, until: Date.now() + 6e5 };
+    if (fails.n >= 5) fail(429, "Demasiados intentos; espera 10 minutos");
+    const { code } = await json(req);
+    if (crypto.createHash("sha256").update(String(code).trim()).digest("hex") !== ADMIN_HASH) { fails.n++; adminTries.set(s.uuid, fails); fail(403, "Código no válido"); }
+    extra.users[s.uuid].admin = true; saveExtra(); return { admin: true };
   }
   if (m === "GET" && a === "news") return extra.news;
   if (!s.admin) fail(403, "Solo el administrador");

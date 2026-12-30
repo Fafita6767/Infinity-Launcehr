@@ -92,3 +92,26 @@ nav strong::before{content:"∞";display:grid;place-items:center;background:none
 .modes{display:flex;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .modes button{min-width:130px;border-color:transparent;background:none}.modes button[aria-pressed=true]{background:#0d3138;border-color:var(--accent)}
 .login form{display:flex;flex-direction:column;align-items:center;gap:14px}.login form input{width:260px;text-align:center}
+
+/* Tema blanco y negro con brillos */
+:root{--bg:#000;--surface:#0a0a0a;--raised:#141414;--line:#2e2e2e;--text:#fff;--mute:#9a9a9a;--accent:#fff;--grass:#fff}
+body,main{background:radial-gradient(ellipse at 70% -10%,#2a2a2a,#000 60%)}
+nav{background:#000;box-shadow:1px 0 18px #ffffff14}
+nav strong,h1,h2{text-shadow:0 0 14px #ffffff66}
+nav strong::before{text-shadow:0 0 12px #fff}
+nav button[aria-current]{background:linear-gradient(90deg,#262626,transparent);box-shadow:inset 3px 0 #fff,0 0 14px #ffffff1f}
+button:hover:not(:disabled),input:focus,select:focus{border-color:#fff;box-shadow:0 0 14px #ffffff59}
+button[aria-pressed=true],.card.on{background:#262626;box-shadow:0 0 14px #ffffff40}
+.hero,.login{background:radial-gradient(circle at 80% 15%,#ffffff38,transparent 45%),linear-gradient(160deg,#222,#090909 55%,#000)}
+.hero{box-shadow:0 0 30px #ffffff1a}
+.hero p,.login p{color:#d6d6d6}
+.play{background:linear-gradient(135deg,#fff,#bdbdbd);border-color:#fff;color:#000;box-shadow:0 0 22px #ffffff73}
+.play:hover:not(:disabled){box-shadow:0 0 34px #ffffffb3}
+progress{filter:drop-shadow(0 0 6px #fff9)}
+.head{background:linear-gradient(135deg,#fff,#222)}
+.cube.Fabric,.cube.Forge,.cube.NeoForge,.cube.Quilt,.cube.Vanilla{background:linear-gradient(#fff 30%,#555 0)}
+.splash{background:radial-gradient(circle,#1c1c1c,#000 70%)}
+.splash svg{filter:drop-shadow(0 0 14px #fff9)}
+.WARN{color:#bdbdbd}.ERROR{color:#fff;font-weight:700;text-shadow:0 0 8px #fff}
+.modes button[aria-pressed=true]{background:#262626;border-color:#fff}
+.news.urgent{border-color:#fff;box-shadow:0 0 16px #ffffff66}

@@ -58,7 +58,11 @@ pub async fn is_admin(state: tauri::State<'_, State>) -> Result<bool, String> { 
 #[tauri::command]
 pub async fn server_call(method: String, path: String, body: Option<Value>, file: Option<Vec<u8>>, state: tauri::State<'_, State>) -> Result<Value, String> {
     let method = Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
-    call(&state, method, &path, body, file).await
+    let claim = path == "admin-claim";
+    let out = call(&state, method, &path, body, file).await;
+    // Tras canjear el código de admin se pide una sesión nueva con el rol actualizado.
+    if claim && out.is_ok() { *state.1.lock().unwrap() = None; }
+    out
 }
 #[tauri::command]
 pub fn server_url() -> &'static str { server() }

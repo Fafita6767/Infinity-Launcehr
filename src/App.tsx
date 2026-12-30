@@ -121,7 +121,7 @@ export default function App({ user, offline, onSignOut }: { user: string; offlin
         {tab === "Instancias" && (offline ? <PremiumOnly title="Instancias" text="Las instancias compartidas requieren una cuenta Premium, porque el servidor comprueba la identidad de cada jugador. Las instancias de este equipo siguen disponibles en Jugar." /> : <><Shared admin={admin} list={remotes} base={base} onChange={refresh} onPlay={i => { setId(i); setTab("Jugar"); }} />{note && <p role="alert">{note}</p>}</>)}
         {tab === "Admin" && admin && <Panel />}
         {tab === "Skin" && (offline ? <PremiumOnly title="Skin" text="Cambiar la skin usa la API oficial de Minecraft y requiere una cuenta Premium." /> : <Skins />)}
-        {tab === "Ajustes" && <Config s={settings} set={p => setSettings(s => ({ ...s, ...p }))} user={user} offline={offline} onSignOut={onSignOut} running={phase !== "ready"} />}
+        {tab === "Ajustes" && <Config s={settings} set={p => setSettings(s => ({ ...s, ...p }))} user={user} offline={offline} onSignOut={onSignOut} running={phase !== "ready"} admin={admin} onAdmin={refresh} />}
         {tab === "Consola" && <Console logs={logs} />}
       </main>
     </div>
@@ -132,7 +132,16 @@ function PremiumOnly({ title, text }: { title: string; text: string }) {
   return <div className="form"><h2>{title}</h2><p>{text}</p></div>;
 }
 
-function Config({ s, set, user, offline, onSignOut, running }: { s: Settings; set(p: Partial<Settings>): void; user: string; offline: boolean; onSignOut(): void; running: boolean }) {
+function Config({ s, set, user, offline, onSignOut, running, admin, onAdmin }: { s: Settings; set(p: Partial<Settings>): void; user: string; offline: boolean; onSignOut(): void; running: boolean; admin: boolean; onAdmin(): Promise<unknown> }) {
+  const [code, setCode] = useState("");
+  const [codeNote, setCodeNote] = useState("");
+  const claim = async () => {
+    try {
+      await invoke("server_call", { method: "POST", path: "admin-claim", body: { code } });
+      setCode(""); setCodeNote("");
+      await onAdmin();
+    } catch (e) { setCodeNote(String(e)); }
+  };
   const [sure, setSure] = useState(false);
   const [javas, setJavas] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -162,6 +171,12 @@ function Config({ s, set, user, offline, onSignOut, running }: { s: Settings; se
     <h2>Cuenta</h2>
     <div className="row"><span>{user} ({offline ? "No Premium" : "Premium"})</span><button disabled={running} onClick={onSignOut}>Cerrar sesión</button></div>
     <small>Para cambiar de cuenta o de modalidad, cierra la sesión.</small>
+    <h2>Administrador</h2>
+    {offline ? <p>Requiere una cuenta Premium.</p> : admin ? <p>Ya eres administrador.</p> : <div className="row">
+      <input type="password" aria-label="Código de administrador" placeholder="Código especial" value={code} onChange={e => setCode(e.target.value)} />
+      <button disabled={!code || !api.desktop} onClick={claim}>Activar admin</button>
+    </div>}
+    <p role="status">{codeNote}</p>
     <h2>Desinstalar</h2>
     <small>En el desinstalador, marcar la opción de borrar datos elimina también tus mundos.</small>
     <div className="row">
