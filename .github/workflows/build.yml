@@ -1,0 +1,40 @@
+name: Crear instalador
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      IL_CLIENT_ID: ${{ vars.IL_CLIENT_ID }}
+      IL_SERVER: ${{ vars.IL_SERVER || 'http://127.0.0.1:8787' }}
+      IL_UPDATE_PUBKEY: ${{ vars.IL_UPDATE_PUBKEY }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install
+      - name: Sin clave de firma, solo compilar
+        if: env.TAURI_SIGNING_PRIVATE_KEY == ''
+        run: npm run tauri build
+      - if: env.TAURI_SIGNING_PRIVATE_KEY == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfinityLauncher-exe
+          path: src-tauri/target/release/bundle/nsis/*.exe
+      - name: Activar actualizaciones
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'),f='src-tauri/tauri.conf.json',c=JSON.parse(fs.readFileSync(f));c.version='0.1.${{ github.run_number }}';c.bundle.createUpdaterArtifacts=true;c.plugins={updater:{pubkey:process.env.IL_UPDATE_PUBKEY,endpoints:['https://github.com/${{ github.repository }}/releases/latest/download/latest.json']}};fs.writeFileSync(f,JSON.stringify(c))"
+          echo IL_UPDATE=1 >> "$GITHUB_ENV"
+      - if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v0.1.${{ github.run_number }}
+          releaseName: Infinity Launcher 0.1.${{ github.run_number }}
